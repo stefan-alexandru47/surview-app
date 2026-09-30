@@ -6,21 +6,16 @@ from urllib.parse import quote
 
 app = FastAPI()
 
-# Use your crack detection model
-model = YOLO("models/best.pt")  # Path to your best.pt crack detection model
+model = YOLO("models/best.pt")
 
-# Ensure upload and processed folders exist
 os.makedirs("uploads", exist_ok=True)
 os.makedirs("processed", exist_ok=True)
-
-# ... your existing imports and setup ...
 
 @app.post("/upload")
 async def upload_video(video: UploadFile = File(...)):
     input_path = f"uploads/{video.filename}"
     output_path = f"processed/{video.filename}"
 
-    # Save uploaded video
     with open(input_path, "wb") as f:
         f.write(await video.read())
 
@@ -32,15 +27,11 @@ async def upload_video(video: UploadFile = File(...)):
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
     out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
 
-    # ----------------------------
     # Stats variables - ADD CRACK DENSITY PER FRAME
-    # ----------------------------
     total_crack_area = 0.0
     total_frame_area = width * height
     total_crack_count = 0
     num_frames = 0
-    crack_density_per_frame = []  # NEW: Track crack density for each frame
-    # ----------------------------
 
     while cap.isOpened():
         ret, frame = cap.read()
@@ -70,7 +61,7 @@ async def upload_video(video: UploadFile = File(...)):
         total_crack_area += frame_crack_area
         total_crack_count += crack_count
         
-        # NEW: Calculate and store crack density for this frame
+        # Calculate and store crack density for this frame
         frame_crack_density = (frame_crack_area / total_frame_area) * 100 if total_frame_area > 0 else 0
         crack_density_per_frame.append(float(frame_crack_density))
 
@@ -82,9 +73,7 @@ async def upload_video(video: UploadFile = File(...)):
     cap.release()
     out.release()
 
-    # ----------------------------
     # Final Stats
-    # ----------------------------
     avg_crack_density = total_crack_count / num_frames if num_frames > 0 else 0
     
     if num_frames > 0 and total_frame_area > 0:
